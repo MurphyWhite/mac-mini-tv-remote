@@ -1,0 +1,89 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>客厅遥控器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111518;color:#faf6eb;font:16px/1.55 "DM Sans",-apple-system,sans-serif}main{max-width:530px;margin:auto;padding:8vh 22px 32px}header{border-bottom:1px solid #414545;margin-bottom:30px}h1{font-size:38px;letter-spacing:-2px;margin:5px 0 20px}small{color:#b0c4bc;letter-spacing:2px}section{display:flex;gap:12px}button,input,textarea{font:inherit;border:0;border-radius:12px}button{cursor:pointer;font-weight:700;padding:14px}button:disabled{opacity:.55}section button{flex:1;text-align:left;height:98px;font-size:22px;color:white}#n{background:#a41e31}#b{background:#176079}form{margin-top:24px}label{display:block;font-weight:650;margin-bottom:8px}input,textarea{background:#202729;color:white;width:100%;padding:14px;border:1px solid #495252}textarea{resize:vertical}form button{background:#bde7ca;color:#13221a;width:100%;margin-top:8px}details{margin-top:26px;color:#c5ccc7}summary{cursor:pointer}input{margin-top:8px}output{display:block;color:#c8e8d5;margin-top:12px;min-height:1.6em}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.controls button{background:#283235;color:#faf6eb;font-size:16px;min-height:48px}.controls button:last-child{grid-column:span 2}h2{font-size:17px;margin:22px 0 8px}output:not(:empty){position:sticky;bottom:12px;background:#22403a;border:1px solid #648f7d;border-radius:10px;padding:10px 14px;z-index:2}output:empty{display:none}#nf{padding:12px 0;border-bottom:1px solid #414545}#nf summary{font-weight:bold;color:#faf6eb}#refresh{margin:12px 0;background:#343b40;color:white}#options{max-height:48vh;overflow:auto;overscroll-behavior:contain}#options button{margin:3px 5px 3px 0;background:#283235;color:#fff}#options p{margin:10px 0 4px}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:320px;margin:12px auto}.pad button,[data-dir="return"]{background:#283235;color:white;min-height:48px}.pad button:first-child,.pad button:last-child{grid-column:2}.pad button:nth-child(2){grid-column:1}.pad [data-dir="select"]{background:#bde7ca;color:#13221a}</style>
+<main><header><small>MAC MINI</small><h1>客厅遥控器</h1></header>
+<section aria-label="在电视上打开"><button id="n">Netflix ↗</button><button id="b">哔哩哔哩 ↗</button></section>
+<details id="nf"><summary>Netflix 首页、搜索与选集</summary>
+<h2>浏览首页推荐</h2><div class="pad" aria-label="首页推荐方向键"><button data-dir="up" aria-label="上一行">↑</button><button data-dir="left" aria-label="左移">←</button><button data-dir="select">确定</button><button data-dir="right" aria-label="右移">→</button><button data-dir="down" aria-label="下一行">↓</button></div><button data-dir="return">返回推荐</button>
+<form id="search"><label for="query">电影或剧名</label><input id="query" type="search" required maxlength="180" placeholder="例如：怪奇物语"><button>搜索 Netflix</button></form>
+<button id="refresh">查看当前页面</button><div id="options" aria-label="电视上的选项"></div></details>
+<h2>播放控制</h2><div class="controls"><button data-command="pause">暂停</button><button data-command="resume">继续播放</button><button data-command="back">快退 10 秒</button><button data-command="forward">快进 10 秒</button><button data-command="fullscreen">切换全屏</button></div>
+<form><label for="link">视频链接</label><textarea id="link" rows="3" placeholder="粘贴视频链接，或 B 站分享文字" required></textarea><button>发送到电视</button></form>
+<details><summary>手机配对</summary><input id="key" type="password" aria-label="配对码" placeholder="首次使用请输入配对码" autocomplete="off"></details><output role="status" aria-live="polite"></output></main>
+<script>
+const $ = s => document.querySelector(s)
+const key = $('#key'), details = $('#key').closest('details'), status = $('output')
+try { key.value = localStorage.getItem('remoteKey') || '' } catch {}
+details.open = !key.value
+async function send(value, endpoint='/open') {
+  if (!key.value.trim()) { details.open=true; key.focus(); status.value='请先输入配对码'; return }
+  const buttons=document.querySelectorAll('button')
+  buttons.forEach(b=>b.disabled=true)
+  status.value='正在发送…'
+  const abort = new AbortController()
+  const timeout = setTimeout(()=>abort.abort(),15000)
+  try {
+    const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+key.value.trim()},body:value,signal:abort.signal})
+    status.value=await r.text()
+    if(r.ok){ try { localStorage.setItem('remoteKey',key.value.trim()) } catch {} details.open=false }
+    if(r.status===403){ details.open=true; key.focus() }
+    return r.ok
+  } catch {status.value='连接失败，请检查 Mac 和手机是否在同一局域网'}
+  finally {clearTimeout(timeout); buttons.forEach(b=>b.disabled=false)}
+}
+document.querySelectorAll('[data-command]').forEach(b => b.onclick = () => send(b.dataset.command, '/control'))
+ $('#n').onclick=async()=>{if(await send('netflix')) { $('#nf').open=true; refreshNetflix() }}
+$('#b').onclick=()=>send('bili')
+$('#link').form.onsubmit=e=>{e.preventDefault();send($('#link').value)}
+
+let reading=false, choosing=false, lastView=''
+async function netflixRequest(choice='') {
+  const r = await fetch('/netflix',{method:'POST',headers:{Authorization:'Bearer '+key.value.trim()},body:choice})
+  const body=await r.text()
+  if(!r.ok) throw Error(body)
+  return JSON.parse(body)
+}
+async function refreshNetflix() {
+  if(reading || choosing || !$('#nf').open || !key.value.trim() || document.hidden) return
+  reading=true
+  const container=$('#options')
+  try {
+    const view=await netflixRequest()
+    const signature=JSON.stringify(view)
+    if(choosing || signature===lastView) return
+    lastView=signature
+    container.replaceChildren()
+    if(view.message) container.textContent=view.message
+    for(const group of new Set(view.items.map(i=>i.group))) {
+      const heading=document.createElement('p')
+      heading.textContent=group
+      container.append(heading)
+      for(const item of view.items.filter(i=>i.group===group)) {
+        const button=document.createElement('button')
+        button.textContent=item.label
+        button.onclick=async()=>{
+          if(choosing) return
+          choosing=true
+          lastView=''
+          container.textContent='正在更新电视页面…'
+          try{await netflixRequest(item.id);status.value='已选择 '+item.label}
+          catch(e){status.value=e.message}
+          finally{setTimeout(()=>{choosing=false;refreshNetflix()},550)}
+        }
+        container.append(button)
+      }
+    }
+  }catch(e){lastView='';container.textContent=e.message}
+  finally{reading=false}
+}
+$('#search').onsubmit=async e=>{
+  e.preventDefault()
+  const query=$('#query').value.trim()
+  if(query && await send('https://www.netflix.com/search?q='+encodeURIComponent(query))) setTimeout(refreshNetflix,500)
+}
+document.querySelectorAll('[data-dir]').forEach(button=>button.onclick=()=>send(button.dataset.dir,'/netflix'))
+$('#refresh').onclick=refreshNetflix
+$('#nf').ontoggle=refreshNetflix
+setInterval(refreshNetflix,2000)
+</script></html>

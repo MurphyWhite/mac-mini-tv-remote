@@ -1,0 +1,9 @@
+node_modules/
+pair.key
+ChromeProfile/
+last-command.json
+last-visit.json
+.env
+.env.*
+.DS_Store
+*.log

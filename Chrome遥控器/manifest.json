@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Mac mini 客厅遥控器",
+  "version": "1.0",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7yKefz8ssJ6D3HkBQkoJqDvPvLuPFEz7cHjpXXbYoZiPFZr1H7EQcpSPr5Qsr48/xboJEyQqPI6szqX3hKo2ZLOkNATjiaghVNeOzk+AJaK5wyz1qEmoPeN//HrizoH0htCbdXcxWQ5nCxQAJvmxTmR59Zfcqhx34CqG4ti9u0hd6MVJ05tFyeTA1rV58UYTR9brKw2UnLZ4W7wmGNt5I0Ao7Z5ctkNwgJowuVBWaDap4zPxxB8V7wSoX+k7d4/iBknG8J7Qqg5cRtuFFPKWW3WLA0VWrZmRscve8erJ84v3xr+kyosVNQFlL5wxJbJ+QbuCJK2BcvYxV48NIStZjwIDAQAB",
+  "permissions": [
+    "scripting",
+    "alarms",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.netflix.com/*",
+    "https://*.bilibili.com/*",
+    "https://*.b23.tv/*",
+    "https://*.youtu.be/*",
+    "https://*.youtube.com/*"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  }
+}
