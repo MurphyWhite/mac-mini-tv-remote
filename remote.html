@@ -1,89 +1,298 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>客厅遥控器</title>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101116">
+<title>MacTV 遥控器</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111518;color:#faf6eb;font:16px/1.55 "DM Sans",-apple-system,sans-serif}main{max-width:530px;margin:auto;padding:8vh 22px 32px}header{border-bottom:1px solid #414545;margin-bottom:30px}h1{font-size:38px;letter-spacing:-2px;margin:5px 0 20px}small{color:#b0c4bc;letter-spacing:2px}section{display:flex;gap:12px}button,input,textarea{font:inherit;border:0;border-radius:12px}button{cursor:pointer;font-weight:700;padding:14px}button:disabled{opacity:.55}section button{flex:1;text-align:left;height:98px;font-size:22px;color:white}#n{background:#a41e31}#b{background:#176079}form{margin-top:24px}label{display:block;font-weight:650;margin-bottom:8px}input,textarea{background:#202729;color:white;width:100%;padding:14px;border:1px solid #495252}textarea{resize:vertical}form button{background:#bde7ca;color:#13221a;width:100%;margin-top:8px}details{margin-top:26px;color:#c5ccc7}summary{cursor:pointer}input{margin-top:8px}output{display:block;color:#c8e8d5;margin-top:12px;min-height:1.6em}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.controls button{background:#283235;color:#faf6eb;font-size:16px;min-height:48px}.controls button:last-child{grid-column:span 2}h2{font-size:17px;margin:22px 0 8px}output:not(:empty){position:sticky;bottom:12px;background:#22403a;border:1px solid #648f7d;border-radius:10px;padding:10px 14px;z-index:2}output:empty{display:none}#nf{padding:12px 0;border-bottom:1px solid #414545}#nf summary{font-weight:bold;color:#faf6eb}#refresh{margin:12px 0;background:#343b40;color:white}#options{max-height:48vh;overflow:auto;overscroll-behavior:contain}#options button{margin:3px 5px 3px 0;background:#283235;color:#fff}#options p{margin:10px 0 4px}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:320px;margin:12px auto}.pad button,[data-dir="return"]{background:#283235;color:white;min-height:48px}.pad button:first-child,.pad button:last-child{grid-column:2}.pad button:nth-child(2){grid-column:1}.pad [data-dir="select"]{background:#bde7ca;color:#13221a}</style>
-<main><header><small>MAC MINI</small><h1>客厅遥控器</h1></header>
-<section aria-label="在电视上打开"><button id="n">Netflix ↗</button><button id="b">哔哩哔哩 ↗</button></section>
-<details id="nf"><summary>Netflix 首页、搜索与选集</summary>
-<h2>浏览首页推荐</h2><div class="pad" aria-label="首页推荐方向键"><button data-dir="up" aria-label="上一行">↑</button><button data-dir="left" aria-label="左移">←</button><button data-dir="select">确定</button><button data-dir="right" aria-label="右移">→</button><button data-dir="down" aria-label="下一行">↓</button></div><button data-dir="return">返回推荐</button>
-<form id="search"><label for="query">电影或剧名</label><input id="query" type="search" required maxlength="180" placeholder="例如：怪奇物语"><button>搜索 Netflix</button></form>
-<button id="refresh">查看当前页面</button><div id="options" aria-label="电视上的选项"></div></details>
-<h2>播放控制</h2><div class="controls"><button data-command="pause">暂停</button><button data-command="resume">继续播放</button><button data-command="back">快退 10 秒</button><button data-command="forward">快进 10 秒</button><button data-command="fullscreen">切换全屏</button></div>
-<form><label for="link">视频链接</label><textarea id="link" rows="3" placeholder="粘贴视频链接，或 B 站分享文字" required></textarea><button>发送到电视</button></form>
-<details><summary>手机配对</summary><input id="key" type="password" aria-label="配对码" placeholder="首次使用请输入配对码" autocomplete="off"></details><output role="status" aria-live="polite"></output></main>
-<script>
-const $ = s => document.querySelector(s)
-const key = $('#key'), details = $('#key').closest('details'), status = $('output')
-try { key.value = localStorage.getItem('remoteKey') || '' } catch {}
-details.open = !key.value
-async function send(value, endpoint='/open') {
-  if (!key.value.trim()) { details.open=true; key.focus(); status.value='请先输入配对码'; return }
-  const buttons=document.querySelectorAll('button')
-  buttons.forEach(b=>b.disabled=true)
-  status.value='正在发送…'
-  const abort = new AbortController()
-  const timeout = setTimeout(()=>abort.abort(),15000)
-  try {
-    const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+key.value.trim()},body:value,signal:abort.signal})
-    status.value=await r.text()
-    if(r.ok){ try { localStorage.setItem('remoteKey',key.value.trim()) } catch {} details.open=false }
-    if(r.status===403){ details.open=true; key.focus() }
-    return r.ok
-  } catch {status.value='连接失败，请检查 Mac 和手机是否在同一局域网'}
-  finally {clearTimeout(timeout); buttons.forEach(b=>b.disabled=false)}
+* { box-sizing:border-box }
+:root { color-scheme:dark; font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; background:#101116; color:#fafaff }
+body { margin:0; background:radial-gradient(ellipse at 50% 28%,#212638,transparent 65%) fixed; min-height:100svh }
+main { max-width:500px; margin:auto; padding:0 max(16px,env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)) }
+button,input,textarea { color:inherit; font:inherit; border:0; min-width:0; border-radius:16px }
+button,summary { cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+button { min-height:46px; font-weight:600; background:#30333f; padding:10px; transition:transform .1s,background .15s; overflow-wrap:anywhere }
+button:active { transform:scale(.95); background:#525766 }
+button:disabled { opacity:.65 }
+:focus-visible { outline:3px solid #91cfff; outline-offset:2px }
+header { position:sticky; top:0; z-index:3; padding:calc(12px + env(safe-area-inset-top)) 0 8px; background:#101116 }
+header:before { content:""; position:absolute; inset:0 -16px; z-index:-1; background:inherit }
+.brand { display:flex; align-items:center; justify-content:space-between; margin:0 4px 12px }
+h1 { margin:0; font-size:25px; letter-spacing:-1px }
+#device { font-size:13px; color:#b9bdca }
+#device:before { content:""; display:inline-block; background:#999ead; border-radius:50%; width:8px; height:8px; margin-right:7px }
+#device.ready:before { background:#65e6b0 }
+nav { display:grid; grid-template-columns:1fr 1.2fr 1fr 1fr; background:#252730; padding:4px; border-radius:18px }
+nav button { background:none; color:#b9bdcb; padding:6px 0; min-height:40px; font-size:15px; border-radius:14px }
+[aria-selected=true] { color:#101116; background:#f3f5fc; box-shadow:0 3px 8px #0003 }
+output { display:block; min-height:24px; font-size:13px; color:#b8d7ff; padding:6px 3px 0; line-height:18px; overflow-wrap:anywhere }
+output:not(.error) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.error { color:#ffbaae }
+.row, .controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+#n,#b { min-height:55px; font-size:19px; letter-spacing:.2px; border:1px solid #ffffff12 }
+#n { background:#310f17; color:#ff3445; font-weight:900; letter-spacing:-.6px }
+#b { background:#06334a; color:#77dbff }
+.pad { width:min(72vw,32svh,282px); min-width:202px; aspect-ratio:1; margin:clamp(16px,3svh,30px) auto; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); border-radius:50%; background:linear-gradient(160deg,#404657,#222633); box-shadow:inset 0 1px 1px #ffffff40,0 10px 20px #0003 }
+.pad button { display:grid; place-items:center; padding:0; background:none; border-radius:50%; min-height:0 }
+.pad button:active { background:#ffffff24 }
+.pad button:first-child,.pad button:last-child { grid-column:2 }
+.pad button:nth-child(2) { grid-column:1 }
+.pad button:nth-child(3) { background:#f2f5ff; color:#111623; font-size:18px; box-shadow:0 3px 12px #0004 }
+.pad button:not(:nth-child(3)):before { content:""; width:13px; height:13px; border:solid #ebefff; border-width:3px 3px 0 0; transform:rotate(-45deg) }
+.pad button:nth-child(2):before { transform:rotate(-135deg) }
+.pad button:nth-child(4):before { transform:rotate(45deg) }
+.pad button:last-child:before { transform:rotate(135deg) }
+.controls { margin-top:15px; padding-top:15px; border-top:1px solid #ffffff1c; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px }
+.controls button { padding:10px 2px; font-size:15px; background:#242731 }
+.controls button:last-child { grid-column:1/-1 }
+h2 { font-size:21px; margin:12px 0 }
+label,summary,#options p { font-weight:600; display:block; margin:12px 0 8px }
+summary { display:list-item; padding:10px 0 }
+input,textarea { background:#242732; width:100%; border:1px solid #414554; padding:14px; display:block }
+textarea { resize:vertical }
+form button { background:#b9d9ff; color:#102338; margin-top:10px; width:100% }
+#search { display:flex; gap:8px }
+#search button { width:auto; margin:0; padding:0 18px; flex:none }
+#refresh { width:100%; background:#272b37 }
+#options { overflow-wrap:anywhere }
+#options p { color:#bac4d7; margin-top:24px }
+#options button { text-align:left; width:100%; padding:14px; margin-bottom:7px; background:#282c37 }
+#options button:active { background:#46516a }
+#pairing p,#hint { color:#b5bcd0; font-size:15px }
+@media (max-height:700px) {
+  .brand { display:none }
+  .pad { margin:12px auto }
+  #n,#b { min-height:46px }
+  .controls { margin-top:10px; padding-top:10px }
 }
-document.querySelectorAll('[data-command]').forEach(b => b.onclick = () => send(b.dataset.command, '/control'))
- $('#n').onclick=async()=>{if(await send('netflix')) { $('#nf').open=true; refreshNetflix() }}
+@media (orientation:landscape) and (max-height:500px) {
+  header { position:static }
+}
+@media (prefers-reduced-motion:reduce) { button {transition:none} }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><h1>MacTV</h1><span id="device">未配对</span></div>
+  <nav role="tablist" aria-label="遥控器功能">
+    <button role="tab" id="tab-remote" aria-controls="remote">遥控</button>
+    <button role="tab" id="tab-nf" aria-controls="nf">Netflix</button>
+    <button role="tab" id="tab-share" aria-controls="share">投送</button>
+    <button role="tab" id="tab-pairing" aria-controls="pairing">配对</button>
+  </nav>
+  <output role="status" aria-live="polite"></output>
+</header>
+<section id="remote" role="tabpanel" aria-labelledby="tab-remote">
+  <div class="row"><button id="n">NETFLIX</button><button id="b">哔哩哔哩</button></div>
+  <div class="pad" aria-label="MacTV 方向键">
+    <button data-tv="up" aria-label="上"></button><button data-tv="left" aria-label="左"></button>
+    <button data-tv="select">确定</button><button data-tv="right" aria-label="右"></button>
+    <button data-tv="down" aria-label="下"></button>
+  </div>
+  <div class="row"><button data-tv="return">‹　返回</button><button data-tv="home">⌂　主页</button></div>
+  <div class="controls" aria-label="播放控制">
+    <button data-command="back" aria-label="快退 10 秒">−10 秒</button>
+    <button data-command="pause">暂停</button><button data-command="resume">继续</button>
+    <button data-command="forward" aria-label="快进 10 秒">+10 秒</button>
+    <button data-command="fullscreen">切换全屏</button>
+  </div>
+</section>
+<section id="nf" role="tabpanel" aria-labelledby="tab-nf" hidden>
+  <form id="search"><input id="query" type="search" aria-label="电影或剧名" required maxlength="180" placeholder="搜索电影或剧名"><button>搜索</button></form>
+  <details><summary>浏览电视首页推荐</summary>
+    <div class="pad"><button data-dir="up" aria-label="上一行"></button><button data-dir="left" aria-label="左移"></button><button data-dir="select">确定</button><button data-dir="right" aria-label="右移"></button><button data-dir="down" aria-label="下一行"></button></div>
+    <div class="row"><button data-dir="return">返回推荐</button><button id="refresh">刷新选项</button></div>
+  </details>
+  <p id="hint"></p>
+  <div id="options" aria-label="电视上的选项"></div>
+</section>
+<section id="share" role="tabpanel" aria-labelledby="tab-share" hidden>
+  <form><label for="link">视频链接或分享文字</label><textarea id="link" rows="5" placeholder="支持 Netflix、哔哩哔哩和 YouTube" required></textarea><button>发送到电视</button></form>
+</section>
+<section id="pairing" role="tabpanel" aria-labelledby="tab-pairing" hidden>
+  <h2>手机配对</h2><p>在 MacTV 首页打开「手机遥控器」，用手机相机扫码，或在这里输入电视上的配对码。</p>
+  <form id="pair-form"><label for="key">配对码</label><input id="key" type="password" placeholder="输入电视上的 8 位配对码" autocomplete="off" autocapitalize="none" spellcheck="false" required><button id="pair">验证配对</button></form>
+</section>
+</main>
+<script>
+const $ = selector => document.querySelector(selector)
+const key = $('#key'), status = $('output')
+const tabs = [...document.querySelectorAll('[role=tab]')]
+const ticket = new URLSearchParams(location.hash.slice(1)).get('pair')
+if (ticket) history.replaceState(null,'',location.pathname)
+let credential = ''
+try { credential = localStorage.getItem('remoteKey') || '' } catch {}
+let current, revision=0, choosing=false, reading=false, lastView=''
+const positions = new Map()
+function notify(text,error=false) {
+  status.classList.toggle('error',error)
+  status.value = text
+}
+function showTab(id) {
+  if (current===id) return
+  if (current) positions.set(current,scrollY)
+  current=id
+  revision++
+  notify('')
+  for (const tab of tabs) {
+    const active=tab.getAttribute('aria-controls')===id
+    tab.setAttribute('aria-selected',String(active))
+    tab.tabIndex=active ? 0 : -1
+    document.getElementById(tab.getAttribute('aria-controls')).hidden=!active
+  }
+  $('#device').textContent=credential ? '已配对' : '未配对'
+  $('#device').classList.toggle('ready',!!credential)
+  window.scrollTo(0,positions.get(id) || 0)
+  if (id==='nf') refreshNetflix()
+}
+tabs.forEach((tab,index)=>{
+  tab.onclick=()=>showTab(tab.getAttribute('aria-controls'))
+  tab.onkeydown=e=>{
+    if (!['ArrowLeft','ArrowRight'].includes(e.key)) return
+    e.preventDefault()
+    const next=tabs[(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length]
+    next.focus()
+    next.click()
+  }
+})
+function requirePairing() {
+  credential=''
+  try { localStorage.removeItem('remoteKey') } catch {}
+  showTab('pairing')
+  notify('请先扫码或输入配对码',true)
+}
+async function pair(input) {
+  if (!input) { key.focus(); return }
+  notify('正在配对…')
+  $('#pair').disabled=true
+  try {
+    const r=await fetch('/pair',{method:'POST',headers:{Authorization:'Bearer '+input,'X-MacTV-Pair':'1'},signal:AbortSignal.timeout(10000)})
+    const text=await r.text()
+    if(!r.ok) throw Error(text)
+    credential=text
+    key.value=''
+    try { localStorage.setItem('remoteKey',credential) } catch {}
+    showTab('remote')
+    notify('配对成功，可以遥控 MacTV 了')
+  } catch(e) {
+    showTab('pairing')
+    notify(e.message || '连接失败，请重新扫码',true)
+  } finally { $('#pair').disabled=false }
+}
+async function send(value,endpoint='/open') {
+  if (!credential) { requirePairing(); return }
+  const generation=revision
+  const buttons=document.querySelectorAll('[role=tabpanel]:not([hidden]) button')
+  buttons.forEach(b=>b.disabled=true)
+  notify('正在发送…')
+  try {
+    const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+credential},body:value,signal:AbortSignal.timeout(15000)})
+    const text=await r.text()
+    if(generation!==revision) return
+    if(r.status===403) { requirePairing(); return }
+    notify(text,!r.ok)
+    return r.ok
+  } catch {
+    if(generation===revision) notify('连接失败，请检查手机和 Mac 的网络',true)
+  } finally {buttons.forEach(b=>b.disabled=false)}
+}
+document.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>send(b.dataset.tv,'/tv'))
+document.querySelectorAll('[data-command]').forEach(b=>b.onclick=()=>send(b.dataset.command,'/control'))
+document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>send(b.dataset.dir,'/netflix'))
+$('#n').onclick=async()=>{if(await send('netflix')) showTab('nf')}
 $('#b').onclick=()=>send('bili')
 $('#link').form.onsubmit=e=>{e.preventDefault();send($('#link').value)}
+$('#pair-form').onsubmit=e=>{e.preventDefault();pair(key.value.trim())}
 
-let reading=false, choosing=false, lastView=''
 async function netflixRequest(choice='') {
-  const r = await fetch('/netflix',{method:'POST',headers:{Authorization:'Bearer '+key.value.trim()},body:choice})
+  const r=await fetch('/netflix',{method:'POST',headers:{Authorization:'Bearer '+credential},body:choice,signal:AbortSignal.timeout(12000)})
   const body=await r.text()
-  if(!r.ok) throw Error(body)
+  if(!r.ok) {
+    const error=Error(body)
+    error.expired=r.status===403
+    throw error
+  }
   return JSON.parse(body)
 }
-async function refreshNetflix() {
-  if(reading || choosing || !$('#nf').open || !key.value.trim() || document.hidden) return
-  reading=true
+async function choose(button) {
+  if(choosing) return
+  choosing=true
+  const generation=++revision
+  notify('正在更新电视页面…')
+  try {
+    await netflixRequest(button.dataset.id)
+    if(generation===revision) notify('已选择 '+button.textContent)
+  } catch(e) {
+    if(generation===revision) {
+      if(e.expired) requirePairing()
+      else notify(e.message,true)
+    }
+  } finally {
+    setTimeout(()=>{choosing=false;refreshNetflix()},550)
+  }
+}
+function renderOptions({items,message}) {
   const container=$('#options')
+  $('#hint').textContent=message || ''
+  $('#hint').hidden=!message
+  const signature=JSON.stringify(items)
+  if(signature===lastView) return
+  lastView=signature
+  // Netflix may replace an element and its action ID while keeping its label.
+  const old=new Map([...container.children].map(node=>[node.dataset.item,node]))
+  let index=0
+  function place(tag,identity,label) {
+    const node=old.get(identity) || document.createElement(tag)
+    old.delete(identity)
+    node.dataset.item=identity
+    if(node.textContent!==label) node.textContent=label
+    if(container.children[index]!==node) container.insertBefore(node,container.children[index] || null)
+    index++
+    return node
+  }
+  for(const group of new Set(items.map(item=>item.group))) {
+    place('p',group,group)
+    for(const item of items.filter(item=>item.group===group)) {
+      const button=place('button',JSON.stringify([group,item.label]),item.label)
+      button.dataset.id=item.id
+      button.onclick=()=>choose(button)
+    }
+  }
+  for(const node of old.values()) node.remove()
+}
+async function refreshNetflix() {
+  if(current!=='nf' || reading || choosing || !credential || document.hidden) return
+  reading=true
+  const generation=revision
   try {
     const view=await netflixRequest()
-    const signature=JSON.stringify(view)
-    if(choosing || signature===lastView) return
-    lastView=signature
-    container.replaceChildren()
-    if(view.message) container.textContent=view.message
-    for(const group of new Set(view.items.map(i=>i.group))) {
-      const heading=document.createElement('p')
-      heading.textContent=group
-      container.append(heading)
-      for(const item of view.items.filter(i=>i.group===group)) {
-        const button=document.createElement('button')
-        button.textContent=item.label
-        button.onclick=async()=>{
-          if(choosing) return
-          choosing=true
-          lastView=''
-          container.textContent='正在更新电视页面…'
-          try{await netflixRequest(item.id);status.value='已选择 '+item.label}
-          catch(e){status.value=e.message}
-          finally{setTimeout(()=>{choosing=false;refreshNetflix()},550)}
-        }
-        container.append(button)
-      }
-    }
-  }catch(e){lastView='';container.textContent=e.message}
-  finally{reading=false}
+    if(!choosing && generation===revision) renderOptions(view)
+  } catch(e) {
+    if(generation!==revision) return
+    if(e.expired) requirePairing()
+    else if(!$('#options').childElementCount) renderOptions({items:[],message:e.message})
+    else notify(e.message,true)
+  } finally {
+    reading=false
+    if(generation!==revision && current==='nf' && !choosing) refreshNetflix()
+  }
 }
 $('#search').onsubmit=async e=>{
   e.preventDefault()
   const query=$('#query').value.trim()
-  if(query && await send('https://www.netflix.com/search?q='+encodeURIComponent(query))) setTimeout(refreshNetflix,500)
+  if(query && await send('https://www.netflix.com/search?q='+encodeURIComponent(query))) {
+    $('#query').blur()
+    window.scrollTo(0,0)
+    setTimeout(refreshNetflix,500)
+  }
 }
-document.querySelectorAll('[data-dir]').forEach(button=>button.onclick=()=>send(button.dataset.dir,'/netflix'))
 $('#refresh').onclick=refreshNetflix
-$('#nf').ontoggle=refreshNetflix
+document.addEventListener('visibilitychange',refreshNetflix)
+showTab(credential && !ticket ? 'remote':'pairing')
+if(ticket) pair(ticket)
 setInterval(refreshNetflix,2000)
-</script></html>
+</script>
+</body>
+</html>

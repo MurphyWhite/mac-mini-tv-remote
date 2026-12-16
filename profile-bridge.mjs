@@ -5,6 +5,9 @@ const digest = createHash('sha256').update(Buffer.from(manifest.key,'base64')).d
 const id = [...digest].map(c => 'abcdefghijklmnop'[parseInt(c,16)]).join('')
 const pending = new Map()
 let peer
+let showHome
+export function onHome(callback) { showHome = callback }
+export function supportsTV() { return Boolean(peer?.tv) }
 export function startBridge() {
   const server = new WebSocketServer({host:'127.0.0.1',port:17837,maxPayload:131072,
     verifyClient:({origin}) => origin === 'chrome-extension://' + id})
@@ -14,6 +17,9 @@ export function startBridge() {
     socket.on('message', raw => {
       let message
       try { message = JSON.parse(raw) } catch { return }
+      if (peer !== socket) return
+      if (message?.tv) socket.tv = true
+      if (message?.home) showHome?.()
       const request = pending.get(message?.id)
       if (!request || request.socket !== socket) return
       if (message.error) request.reject(Error(String(message.error)))
